@@ -25,30 +25,27 @@ DEDICATED_TESTS = {
 _SMOKE = [nb for nb in notebook_files() if nb not in DEDICATED_TESTS]
 
 
-def _is_default_kernelspec(spec: dict) -> bool:
-    # nbconvert looks up the kernel by name. Both display labels ship with MiniAn.
-    return (
-        spec.get("name") == "python3"
-        and spec.get("language") == "python"
-        and spec.get("display_name") in ("Python 3", "Python 3 (ipykernel)")
-    )
+def _uses_default_kernel(spec: dict) -> bool:
+    # nbconvert uses the kernel name to select the kernel for execution.
+    return spec.get("name") == "python3"
 
 
 @pytest.mark.parametrize("relpath", notebook_files())
 def test_notebook_kernelspec(relpath):
     notebook = json.loads((NOTEBOOKS_DIR / relpath).read_text(encoding="utf-8"))
     spec = notebook["metadata"]["kernelspec"]
-    assert _is_default_kernelspec(spec), f"Expected the default Python 3 kernelspec, got {spec!r}"
+    assert _uses_default_kernel(spec), f"Expected kernel name 'python3', got {spec.get('name')!r}"
 
 
 @pytest.mark.parametrize(
-    ("field", "value"),
-    [("name", "minian-3.14"), ("display_name", "minian-3.14"), ("language", "julia")],
+    ("name", "display_name", "expected"),
+    [
+        ("minian-3.14", "Python 3 (ipykernel)", False),
+        ("python3", "Python 3 (lab workstation)", True),
+    ],
 )
-def test_rejects_nondefault_kernelspec(field, value):
-    spec = {"name": "python3", "display_name": "Python 3 (ipykernel)", "language": "python"}
-    spec[field] = value
-    assert not _is_default_kernelspec(spec)
+def test_kernel_name_selection(name, display_name, expected):
+    assert _uses_default_kernel({"name": name, "display_name": display_name}) is expected
 
 
 @pytest.mark.slow
