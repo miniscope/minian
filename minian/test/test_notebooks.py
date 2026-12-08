@@ -25,27 +25,10 @@ DEDICATED_TESTS = {
 _SMOKE = [nb for nb in notebook_files() if nb not in DEDICATED_TESTS]
 
 
-def _uses_default_kernel(spec: dict) -> bool:
-    # nbconvert uses the kernel name to select the kernel for execution.
-    return spec.get("name") == "python3"
-
-
 @pytest.mark.parametrize("relpath", notebook_files())
-def test_notebook_kernelspec(relpath):
+def test_notebook_kernel_name(relpath):
     notebook = json.loads((NOTEBOOKS_DIR / relpath).read_text(encoding="utf-8"))
-    spec = notebook["metadata"]["kernelspec"]
-    assert _uses_default_kernel(spec), f"Expected kernel name 'python3', got {spec.get('name')!r}"
-
-
-@pytest.mark.parametrize(
-    ("name", "display_name", "expected"),
-    [
-        ("minian-3.14", "Python 3 (ipykernel)", False),
-        ("python3", "Python 3 (lab workstation)", True),
-    ],
-)
-def test_kernel_name_selection(name, display_name, expected):
-    assert _uses_default_kernel({"name": name, "display_name": display_name}) is expected
+    assert notebook["metadata"]["kernelspec"]["name"] == "python3"
 
 
 @pytest.mark.slow
